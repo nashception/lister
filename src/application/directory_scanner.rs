@@ -20,17 +20,25 @@ pub enum DirectoryScannerError {
 /// Returns a [`DirectoryScannerError`] if:
 /// - A [`RelativePath`](DirectoryScannerError::RelativePath) error occurs when
 ///   stripping the base directory prefix from a file path.
-/// - A [`FileMetadata`](DirectoryScannerError::FileMetadata) error occurs when retrieving
-///   file metadata (e.g., file size).
+/// - A [`FileMetadata`](DirectoryScannerError::FileMetadata) error occurs while traversing
+///   the directory or retrieving file metadata (e.g., file size).
 pub fn scan_directory(directory: &Path) -> Result<Vec<FileEntry>, DirectoryScannerError> {
-    WalkDir::new(directory)
+    let mut files = Vec::new();
+
+    for entry in WalkDir::new(directory)
         .skip_hidden(false)
         .sort(true)
         .into_iter()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .map(|e| extract_file_info(&directory, &e))
-        .collect()
+    {
+        // Do not silently skip inaccessible directories or traversal errors.
+        let entry = entry?;
+
+        if entry.file_type().is_file() {
+            files.push(extract_file_info(directory, &entry)?);
+        }
+    }
+
+    Ok(files)
 }
 
 fn extract_file_info(

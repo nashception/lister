@@ -30,41 +30,11 @@ impl ListerRepository {
         Self { pool }
     }
 
-    /// Removes duplicate file entries for the specified category and drive.
-    ///
-    /// Deletes existing records in the database that match the given
-    /// category and drive combination.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`InfrastructureError`] if:
-    /// - A [`ConnectionPool`](InfrastructureError::ConnectionPool) error occurs while acquiring a connection.
-    /// - A [`Database`](InfrastructureError::Database) error occurs during the delete operation.
-    pub fn remove_duplicates(
-        &self,
-        category: &str,
-        drive: &str,
-    ) -> Result<(), InfrastructureError> {
-        self.pool.execute_in_transaction(|conn| {
-            diesel::delete(
-                file_entries::table.filter(exists(
-                    drive_entries::table
-                        .inner_join(file_categories::table)
-                        .filter(drive_entries::id.eq(file_entries::drive_id))
-                        .filter(file_categories::name.eq(category))
-                        .filter(drive_entries::name.eq(drive)),
-                )),
-            )
-            .execute(conn)?;
-
-            Ok(())
-        })
-    }
-
     /// Saves a category, its drive, and associated files to the database.
     ///
-    /// Inserts a new category and drive record, then stores the provided files
-    /// under that drive.
+    /// Replaces the indexed files for the category and drive, then stores the
+    /// provided files under that drive. Deletion and insertion happen in one
+    /// transaction, so an unsuccessful replacement preserves the previous index.
     ///
     /// # Errors
     ///
@@ -79,6 +49,8 @@ impl ListerRepository {
         files: &[FileEntry],
     ) -> Result<usize, InfrastructureError> {
         self.pool.execute_in_transaction(|conn| {
+            Self::delete_files_for_category_and_drive(category, drive, conn)?;
+
             let category_id = Self::save_category(category, conn)?;
             let drive_id = Self::save_drive(drive, drive_available_space, category_id, conn)?;
             Self::save_files(files, drive_id, conn)
@@ -127,6 +99,25 @@ impl ListerRepository {
 
             Ok(())
         })
+    }
+
+    fn delete_files_for_category_and_drive(
+        category: &str,
+        drive: &str,
+        conn: &mut SqliteConnection,
+    ) -> Result<(), InfrastructureError> {
+        diesel::delete(
+            file_entries::table.filter(exists(
+                drive_entries::table
+                    .inner_join(file_categories::table)
+                    .filter(drive_entries::id.eq(file_entries::drive_id))
+                    .filter(file_categories::name.eq(category))
+                    .filter(drive_entries::name.eq(drive)),
+            )),
+        )
+        .execute(conn)?;
+
+        Ok(())
     }
 
     fn save_category(
@@ -202,6 +193,10 @@ impl ListerRepository {
         drive_id: UuidSqlite,
         conn: &mut SqliteConnection,
     ) -> Result<usize, InfrastructureError> {
+        if files.is_empty() {
+            return Ok(0);
+        }
+
         let dto_files: Vec<NewFileEntryDto> = files
             .par_iter()
             .map(|file_entry| (file_entry, drive_id).into())
