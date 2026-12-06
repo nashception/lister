@@ -126,6 +126,39 @@ fn test_save_replaces_existing_index_for_same_category_and_drive() {
 }
 
 #[test]
+fn test_saving_existing_drive_updates_available_space_across_categories() {
+    let fixture = TestFixture::new();
+    let files = TestFixture::files();
+
+    fixture
+        .repository
+        .save("Work", "Laptop", 1024, &files)
+        .unwrap();
+
+    fixture
+        .repository
+        .save("Personal", "Laptop", 1024, &files)
+        .unwrap();
+
+    fixture
+        .repository
+        .save("Work", "Laptop", 2048, &files)
+        .unwrap();
+
+    let actual = fixture
+        .repository
+        .search_files_paginated(None, None, 0, 20)
+        .unwrap();
+
+    assert_eq!(actual.len(), files.len() * 2);
+
+    assert!(
+        actual.iter().all(|file| file.drive_available_space == 2048),
+        "Available space should be refreshed for every category of the drive"
+    );
+}
+
+#[test]
 fn test_saving_empty_index_removes_previous_files() {
     let fixture = TestFixture::new();
     let files = TestFixture::files();

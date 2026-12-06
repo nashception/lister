@@ -158,11 +158,11 @@ impl ListerRepository {
             .first::<UuidSqlite>(conn)
             .optional()?;
 
+        Self::update_same_drives_available_space(drive, drive_available_space, conn)?;
+
         if let Some(id) = existing_id {
             return Ok(id);
         }
-
-        Self::update_same_drives_available_space(drive, drive_available_space, conn)?;
 
         Ok(diesel::insert_into(drive_entries::table)
             .values(NewDriveEntryDto {
