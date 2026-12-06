@@ -108,6 +108,7 @@ impl FileList {
                 Scrollable::new(column(file_rows))
                     .id(self.scroll_bar_id.clone())
                     .height(Length::Fill)
+                    .style(theme::scroll_bar)
             )
             .height(Length::Fill)
             .style(theme::table_body),

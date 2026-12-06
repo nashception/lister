@@ -5,6 +5,7 @@ use lister::infrastructure::database::pool::SqliteRepositoryPool;
 use lister::infrastructure::database::repository::ListerRepository;
 use lister::infrastructure::i18n::json_translation_loader::load_translations;
 use std::collections::HashSet;
+use std::path::Path;
 use std::time::Instant;
 use tempfile::TempDir;
 
@@ -315,11 +316,12 @@ fn test_drive_filtering_and_combined_search() {
         .search_files_paginated(Some("Laptop"), Some(".pdf"), 0, 10)
         .unwrap();
     assert_eq!(laptop_pdfs.len(), 2);
-    assert!(
-        laptop_pdfs
-            .iter()
-            .all(|file| file.drive_name == "Laptop" && file.path.ends_with(".pdf"))
-    );
+    assert!(laptop_pdfs.iter().all(|file| {
+        file.drive_name == "Laptop"
+            && Path::new(&file.path)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+    }));
 
     assert!(
         fixture
@@ -353,7 +355,7 @@ fn test_search_result_count_matches_paginated_results() {
         .unwrap();
 
     assert_eq!(count, 4);
-    assert_eq!(count as usize, results.len());
+    assert_eq!(usize::try_from(count).unwrap(), results.len());
 }
 
 #[test]
@@ -587,7 +589,7 @@ fn test_delete_removes_only_stale_categories() {
         .repository
         .find_all_category_names_for_drive("Laptop")
         .unwrap();
-    assert!(laptop_categories.is_empty());
+    assert_eq!(laptop_categories, [] as [String; 0]);
 }
 
 #[test]

@@ -12,7 +12,6 @@ impl DirectoryData {
     pub fn last_folder_name(&self) -> String {
         self.directory
             .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|f| f.to_string_lossy().into_owned())
     }
 }

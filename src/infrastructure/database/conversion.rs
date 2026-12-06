@@ -7,10 +7,10 @@ impl From<FileWithMetadataDto> for FileWithMetadata {
         Self {
             category_name: dto.category_name,
             drive_name: dto.drive_name,
-            drive_available_space: dto.drive_available_space as u64,
+            drive_available_space: dto.drive_available_space.cast_unsigned(),
             drive_insertion_time: dto.drive_insertion_time,
             path: dto.path,
-            size_bytes: dto.weight as u64,
+            size_bytes: dto.weight.cast_unsigned(),
         }
     }
 }
@@ -21,7 +21,7 @@ impl From<(&FileEntry, UuidSqlite)> for NewFileEntryDto {
             id: UuidSqlite::new(),
             drive_id,
             path: file.path.clone(),
-            weight: file.size_bytes as i64,
+            weight: file.size_bytes.cast_signed(),
         }
     }
 }
