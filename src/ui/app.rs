@@ -3,12 +3,11 @@ use crate::infrastructure::database::repository::ListerRepository;
 use crate::infrastructure::i18n::json_translation_loader::load_translations;
 use crate::tr;
 use crate::ui::messages::app_message::AppMessage;
-use crate::ui::messages::toaster_message::ToasterMessage;
 use crate::ui::pages::delete_page::DeletePage;
 use crate::ui::pages::read_page::ReadPage;
 use crate::ui::pages::write_page::WritePage;
 use crate::ui::theme;
-use crate::utils::dialogs::popup_error;
+use crate::utils::dialogs::{popup_error, popup_info};
 use humansize::{DECIMAL, format_size};
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
@@ -16,7 +15,6 @@ use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::{Space, button, column, container, row, text};
 use iced::window::{Icon, Settings, icon};
 use iced::{Alignment, Element, Event, Length, Subscription, Task, event, keyboard};
-use iced_toaster::{Toaster, info_toast, toaster};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -38,7 +36,6 @@ pub struct ListerApp {
     current_language: Language,
     translations: HashMap<String, String>,
     current_page: Page,
-    toaster: Toaster<AppMessage>,
 }
 
 impl ListerApp {
@@ -53,7 +50,6 @@ impl ListerApp {
                 current_language,
                 translations,
                 current_page: Page::Read(read_page),
-                toaster: toaster(),
             },
             task.map(AppMessage::Read),
         )
@@ -99,11 +95,10 @@ impl ListerApp {
             .height(Length::Fill)
             .style(theme::card);
 
-        self.toaster.view(
-            column![toolbar, nav_bar, page].spacing(16).padding(24),
-            |toast_id| AppMessage::ToastMessage(ToasterMessage::DismissToast(toast_id)),
-            |toast_id, bool| AppMessage::ToastMessage(ToasterMessage::HoverToast(toast_id, bool)),
-        )
+        column![toolbar, nav_bar, page]
+            .spacing(16)
+            .padding(24)
+            .into()
     }
 
     pub fn update(&mut self, message: AppMessage) -> Task<AppMessage> {
@@ -133,14 +128,10 @@ impl ListerApp {
             }
             AppMessage::DatabaseCompacted(freed_space) => {
                 let translations = self.translations.clone();
-                Task::perform(
-                    async move {
-                        info_toast!(
-                            tr!(&translations, "compacted", "freed_space" => &format_size(freed_space, DECIMAL))
-                        )
-                    },
-                    |toast| AppMessage::ToastMessage(ToasterMessage::PushToast(toast)),
-                )
+                popup_info(
+                    tr!(&translations, "compacted", "freed_space" => &format_size(freed_space, DECIMAL)),
+                );
+                Task::none()
             }
             AppMessage::Delete(msg) => {
                 if let Page::Delete(page) = &mut self.current_page {
@@ -168,7 +159,6 @@ impl ListerApp {
                     focus_next()
                 }
             }
-            AppMessage::ToastMessage(msg) => self.toast_message(msg),
             AppMessage::Write(msg) => {
                 if let Page::Write(page) = &mut self.current_page {
                     page.update(msg).map(AppMessage::Write)
@@ -197,23 +187,12 @@ impl ListerApp {
             _ => None,
         });
 
-        let toaster_subscription = if self.toaster.is_empty() {
-            Subscription::none()
-        } else {
-            iced::time::every(std::time::Duration::from_secs(5))
-                .map(|_| AppMessage::ToastMessage(ToasterMessage::Tick))
-        };
-
         let page_subscription = match &self.current_page {
             Page::Delete(_) | Page::Write(_) => Subscription::none(),
             Page::Read(_) => ReadPage::subscription().map(AppMessage::Read),
         };
 
-        Subscription::batch(vec![
-            app_subscription,
-            toaster_subscription,
-            page_subscription,
-        ])
+        Subscription::batch(vec![app_subscription, page_subscription])
     }
 
     fn lister_icon() -> Option<Icon> {
@@ -319,23 +298,5 @@ impl ListerApp {
                 task.map(AppMessage::Write)
             }
         }
-    }
-
-    fn toast_message(&mut self, msg: ToasterMessage) -> Task<AppMessage> {
-        match msg {
-            ToasterMessage::PushToast(toast) => {
-                self.toaster.push(toast);
-            }
-            ToasterMessage::DismissToast(id) => {
-                self.toaster.dismiss(id);
-            }
-            ToasterMessage::HoverToast(id, hovered) => {
-                self.toaster.set_hovered(id, hovered);
-            }
-            ToasterMessage::Tick => {
-                self.toaster.dismiss_expired();
-            }
-        }
-        Task::none()
     }
 }

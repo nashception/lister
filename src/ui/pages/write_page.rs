@@ -94,7 +94,8 @@ impl WritePage {
                 };
                 Task::none()
             }
-            WriteMessage::InsertInDatabaseFinished(Err(error)) => {
+            WriteMessage::InsertInDatabaseFinished(Err(error))
+            | WriteMessage::ScanDirectoryFinished(Err(error)) => {
                 self.state = IndexingState::Ready;
                 popup_error(error);
                 Task::none()
@@ -105,11 +106,6 @@ impl WritePage {
             }
             WriteMessage::ScanDirectoryFinished(Ok(scanned_files)) => {
                 self.insert_in_database(scanned_files)
-            }
-            WriteMessage::ScanDirectoryFinished(Err(error)) => {
-                self.state = IndexingState::Ready;
-                popup_error(error);
-                Task::none()
             }
             WriteMessage::WriteSubmit => self.start_indexing(),
         }

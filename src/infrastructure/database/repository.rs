@@ -169,7 +169,7 @@ impl ListerRepository {
                 id: UuidSqlite::new(),
                 category_id,
                 name: drive.to_string(),
-                available_space: drive_available_space as i64,
+                available_space: drive_available_space.cast_signed(),
                 insertion_time: Local::now().naive_local(),
             })
             .returning(drive_entries::id)
@@ -182,7 +182,7 @@ impl ListerRepository {
         conn: &mut SqliteConnection,
     ) -> Result<(), InfrastructureError> {
         update(drive_entries::table.filter(drive_entries::name.eq(drive)))
-            .set(drive_entries::available_space.eq(drive_available_space as i64))
+            .set(drive_entries::available_space.eq(drive_available_space.cast_signed()))
             .execute(conn)?;
         Ok(())
     }
@@ -302,7 +302,10 @@ impl ListerRepository {
                 query_builder = query_builder.filter(file_entries::path.like(pattern));
             }
 
-            Ok(query_builder.count().get_result::<i64>(conn)? as u64)
+            Ok(query_builder
+                .count()
+                .get_result::<i64>(conn)?
+                .cast_unsigned())
         })
     }
 
@@ -350,8 +353,8 @@ impl ListerRepository {
             }
 
             let entities = query_builder
-                .limit(limit as i64)
-                .offset(offset as i64)
+                .limit(limit.cast_signed())
+                .offset(offset.cast_signed())
                 .load::<FileWithMetadataDto>(conn)?;
 
             Ok(entities

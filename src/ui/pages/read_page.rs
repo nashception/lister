@@ -186,7 +186,7 @@ impl ReadPage {
         )
     }
 
-    fn load_current_page(&mut self) -> Task<ReadMessage> {
+    fn load_current_page(&self) -> Task<ReadMessage> {
         let selected_drive = self.drive_combo_box.selected_drive.clone();
         let search_query = self.search_query();
         let query_repository = self.repository.clone();

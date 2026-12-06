@@ -22,15 +22,13 @@ impl FileWithMetadata {
     pub fn parent_directory(&self) -> String {
         Path::new(&self.path)
             .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|p| p.to_string_lossy().into_owned())
     }
 
     #[must_use]
     pub fn filename(&self) -> String {
         Path::new(&self.path)
             .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|f| f.to_string_lossy().into_owned())
     }
 }

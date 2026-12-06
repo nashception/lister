@@ -50,13 +50,15 @@ WHERE id NOT IN (SELECT MIN(id)
 -- Migration 2: Convert to UUID primary keys
 
 -- Step 1: Create temporary mapping tables for ID conversion
-CREATE TEMPORARY TABLE category_id_map
+CREATE
+TEMPORARY TABLE category_id_map
 (
     old_id INTEGER PRIMARY KEY,
     new_id TEXT NOT NULL
 );
 
-CREATE TEMPORARY TABLE drive_id_map
+CREATE
+TEMPORARY TABLE drive_id_map
 (
     old_id INTEGER PRIMARY KEY,
     new_id TEXT NOT NULL
