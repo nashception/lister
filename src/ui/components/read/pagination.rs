@@ -1,9 +1,10 @@
-use iced::widget::{button, row, text, text_input};
+use iced::widget::{Space, button, row, text, text_input};
 use iced::{Alignment, Element, Length};
 use std::collections::HashMap;
 
 use crate::tr;
 use crate::ui::messages::read_message::ReadMessage;
+use crate::ui::theme;
 
 pub struct Pagination {
     pub total_count: u64,
@@ -85,7 +86,8 @@ impl Pagination {
             } else {
                 None
             })
-            .padding(8);
+            .padding([6, 14])
+            .style(theme::ghost_button);
 
         let prev_button = button(text(tr!(translations, "prev_button")))
             .on_press_maybe(if self.current_page_index > 0 {
@@ -93,23 +95,22 @@ impl Pagination {
             } else {
                 None
             })
-            .padding(8);
+            .padding([6, 14])
+            .style(theme::ghost_button);
 
-        let page_info = text(format!(
-            "{:^5} / {:^5} - {:^7}",
-            if self.total_count == 0 {
-                0
-            } else {
-                self.current_page_index + 1
-            },
-            if self.total_count == 0 {
-                0
-            } else {
-                total_pages
-            },
-            self.total_count
+        let (current, total) = if self.total_count == 0 {
+            (0, 0)
+        } else {
+            (self.current_page_index + 1, total_pages)
+        };
+        let page_info = text(format!("{current} / {total}")).size(14);
+        let total_info = text(tr!(
+            translations,
+            "total_files",
+            "count" => &self.total_count.to_string()
         ))
-        .size(14);
+        .size(14)
+        .style(theme::muted);
 
         let next_button = button(text(tr!(translations, "next_button")))
             .on_press_maybe(if self.current_page_index < total_pages.saturating_sub(1) {
@@ -117,7 +118,8 @@ impl Pagination {
             } else {
                 None
             })
-            .padding(8);
+            .padding([6, 14])
+            .style(theme::ghost_button);
 
         let last_button = button(text(tr!(translations, "last_button")))
             .on_press_maybe(if self.current_page_index < total_pages.saturating_sub(1) {
@@ -125,7 +127,8 @@ impl Pagination {
             } else {
                 None
             })
-            .padding(8);
+            .padding([6, 14])
+            .style(theme::ghost_button);
 
         let page_input = text_input(
             &tr!(translations, "page_placeholder"),
@@ -134,9 +137,12 @@ impl Pagination {
         .on_input(ReadMessage::PageInputChanged)
         .on_submit(ReadMessage::PageInputSubmit)
         .padding(8)
-        .width(Length::Fixed(100f32));
+        .style(theme::input)
+        .width(Length::Fixed(90f32));
 
         row![
+            total_info,
+            Space::new().width(Length::Fill),
             first_button,
             prev_button,
             page_info,
@@ -144,7 +150,7 @@ impl Pagination {
             last_button,
             page_input,
         ]
-        .spacing(20)
+        .spacing(12)
         .align_y(Alignment::Center)
         .into()
     }

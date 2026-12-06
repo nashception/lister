@@ -58,7 +58,7 @@ impl ReadPage {
             .view(translations)
             .map(ReadMessage::DriveComboBox);
         let search_section = self.search.view(translations);
-        let files = self.file_list.view(language);
+        let files = self.file_list.view(translations, language);
         let pagination_section = self.pagination.view(translations);
 
         column![
@@ -66,8 +66,7 @@ impl ReadPage {
             files,
             pagination_section
         ]
-        .spacing(20)
-        .padding(20)
+        .spacing(16)
         .into()
     }
 

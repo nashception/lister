@@ -5,8 +5,9 @@ use crate::infrastructure::filesystem::directory::directory_data;
 use crate::tr;
 use crate::ui::components::write::indexing::IndexingState;
 use crate::ui::messages::write_message::WriteMessage;
+use crate::ui::theme;
 use crate::utils::dialogs::popup_error;
-use iced::widget::{button, column, container, row, rule, text, text_input};
+use iced::widget::{button, column, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
 use iced_aw::Spinner;
 use std::collections::HashMap;
@@ -52,13 +53,9 @@ impl WritePage {
         let action_section = self.action_section(translations);
         let status_section = self.indexing_state(translations);
 
-        container(
-            column![form_section, action_section, status_section]
-                .spacing(20)
-                .padding(20),
-        )
-        .height(Length::Fill)
-        .into()
+        container(column![form_section, action_section, status_section].spacing(20))
+            .max_width(760)
+            .into()
     }
 
     pub fn update(&mut self, message: WriteMessage) -> Task<WriteMessage> {
@@ -127,6 +124,7 @@ impl WritePage {
         )
         .on_input(WriteMessage::CategoryChanged)
         .padding(10)
+        .style(theme::input)
         .width(Length::Fill);
 
         let drive_input = text_input(
@@ -135,20 +133,28 @@ impl WritePage {
         )
         .on_input(WriteMessage::DiskChanged)
         .padding(10)
+        .style(theme::input)
         .width(Length::Fill);
 
         column![
             text(tr!(translations, "file_indexing_setup"))
                 .size(24)
-                .style(text::primary),
-            rule::horizontal(1),
+                .style(theme::heading),
             directory_section,
             column![
-                text(tr!(translations, "category_label")).size(16),
+                text(tr!(translations, "category_label"))
+                    .size(14)
+                    .style(theme::muted),
                 category_input,
             ]
             .spacing(5),
-            column![text(tr!(translations, "drive_label")).size(16), drive_input,].spacing(5),
+            column![
+                text(tr!(translations, "drive_label"))
+                    .size(14)
+                    .style(theme::muted),
+                drive_input,
+            ]
+            .spacing(5),
         ]
         .spacing(15)
         .into()
@@ -158,10 +164,12 @@ impl WritePage {
         &'_ self,
         translations: &HashMap<String, String>,
     ) -> Element<'_, WriteMessage> {
-        let directory_label = text(tr!(translations, "directory_label")).size(16);
+        let directory_label = text(tr!(translations, "directory_label"))
+            .size(14)
+            .style(theme::muted);
 
         let directory_display = self.write_data.directory.as_ref()
-            .map_or_else(|| text(tr!(translations, "no_directory_selected")).style(text::secondary), |dir|
+            .map_or_else(|| text(tr!(translations, "no_directory_selected")).style(theme::muted), |dir|
                 text(tr!(translations, "selected_directory", "dir" => &dir.display().to_string()))
                     .style(text::success))
             .width(Length::Fill);
@@ -170,8 +178,8 @@ impl WritePage {
             .on_press(WriteMessage::DirectoryPressed {
                 dialog_title: tr!(translations, "browse_file_dialog"),
             })
-            .padding(10)
-            .style(button::secondary);
+            .padding([10, 18])
+            .style(theme::ghost_button);
 
         column![
             directory_label,
@@ -196,8 +204,8 @@ impl WritePage {
         }
         .width(Length::Fill);
 
-        column![rule::horizontal(1), row![requirements_text, submit_button]]
-            .spacing(10)
+        row![requirements_text, submit_button]
+            .align_y(Alignment::Center)
             .into()
     }
 
@@ -221,12 +229,8 @@ impl WritePage {
                 } else {
                     None
                 })
-                .padding(15)
-                .style(if can_submit {
-                    button::primary
-                } else {
-                    button::text
-                })
+                .padding([12, 24])
+                .style(theme::primary_button)
                 .into()
         }
     }
@@ -240,26 +244,24 @@ impl WritePage {
             IndexingState::Scanning => column![
                 text(tr!(translations, "scan_status"))
                     .size(18)
-                    .style(text::primary),
+                    .style(theme::heading),
                 text(tr!(translations, "scan_details"))
-                    .style(text::secondary)
+                    .style(theme::muted)
                     .size(14),
             ]
             .spacing(10),
-            // Replacing an index is now one transaction. Keep both pieces of
-            // existing feedback visible while cleanup and insertion run together.
             IndexingState::UpdatingDatabase => column![
                 text(tr!(translations, "clean_status"))
                     .size(18)
-                    .style(text::primary),
+                    .style(theme::heading),
                 text(tr!(translations, "clean_details"))
-                    .style(text::secondary)
+                    .style(theme::muted)
                     .size(14),
                 text(tr!(translations, "save_status"))
                     .size(18)
-                    .style(text::primary),
+                    .style(theme::heading),
                 text(tr!(translations, "save_details"))
-                    .style(text::secondary)
+                    .style(theme::muted)
                     .size(14),
             ]
             .spacing(10),
@@ -274,8 +276,8 @@ impl WritePage {
                     .size(14),
                 button(text(tr!(translations, "start_new_indexing")))
                     .on_press(WriteMessage::ResetForm)
-                    .padding(10)
-                    .style(button::secondary),
+                    .padding([10, 18])
+                    .style(theme::ghost_button),
             ]
                     .spacing(10),
                 ]
