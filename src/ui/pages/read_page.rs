@@ -94,6 +94,7 @@ impl ReadPage {
             },
             ReadMessage::EndPressed => self.file_list.snap_to_bottom(),
             ReadMessage::FilesLoaded(result) => self.handle_files_loaded(result),
+            ReadMessage::PageLoaded(items) => self.show_page(items),
             ReadMessage::FirstPage => self.navigate_to_page(0),
             ReadMessage::HomePressed => self.file_list.snap_to_top(),
             ReadMessage::LastPage => {
@@ -119,23 +120,23 @@ impl ReadPage {
                 let keyboard::Key::Named(key) = key else {
                     return None;
                 };
-                match (key, modifiers) {
-                    (Named::ArrowLeft, _) => Some(ReadMessage::ArrowLeftPressed {
+                match key {
+                    Named::ArrowLeft => Some(ReadMessage::ArrowLeftPressed {
                         shift: modifiers.shift(),
                     }),
-                    (Named::ArrowRight, _) => Some(ReadMessage::ArrowRightPressed {
+                    Named::ArrowRight => Some(ReadMessage::ArrowRightPressed {
                         shift: modifiers.shift(),
                     }),
-                    (Named::ArrowUp, _) => Some(ReadMessage::ArrowUpPressed {
+                    Named::ArrowUp => Some(ReadMessage::ArrowUpPressed {
                         shift: modifiers.shift(),
                     }),
-                    (Named::ArrowDown, _) => Some(ReadMessage::ArrowDownPressed {
+                    Named::ArrowDown => Some(ReadMessage::ArrowDownPressed {
                         shift: modifiers.shift(),
                     }),
-                    (Named::PageUp, _) => Some(ReadMessage::PageUpPressed),
-                    (Named::PageDown, _) => Some(ReadMessage::PageDownPressed),
-                    (Named::Home, _) => Some(ReadMessage::HomePressed),
-                    (Named::End, _) => Some(ReadMessage::EndPressed),
+                    Named::PageUp => Some(ReadMessage::PageUpPressed),
+                    Named::PageDown => Some(ReadMessage::PageDownPressed),
+                    Named::Home => Some(ReadMessage::HomePressed),
+                    Named::End => Some(ReadMessage::EndPressed),
                     _ => None,
                 }
             }
@@ -154,17 +155,13 @@ impl ReadPage {
         })])
     }
 
-    fn load_current_page(&mut self) -> Task<ReadMessage> {
-        let selected_drive = self.drive_combo_box.selected_drive.clone();
-        let search_query = if self.search.query.is_empty() {
-            None
-        } else {
-            Some(self.search.query.clone())
-        };
-        let query_repository = self.repository.clone();
-        let page = self.pagination.current_page_index;
-        let ipp = self.pagination.items_per_page;
+    fn process_new_search(&mut self) -> Task<ReadMessage> {
+        self.pagination.reset();
 
+        let selected_drive = self.drive_combo_box.selected_drive.clone();
+        let search_query = self.search_query();
+        let query_repository = self.repository.clone();
+        let ipp = self.pagination.items_per_page;
         Task::perform(
             async move {
                 let count = query_repository
@@ -174,7 +171,7 @@ impl ReadPage {
                     .search_files_paginated(
                         selected_drive.as_deref(),
                         search_query.as_deref(),
-                        page as u64,
+                        0,
                         ipp as u64,
                     )
                     .unwrap_or_else(|err| {
@@ -188,6 +185,39 @@ impl ReadPage {
             },
             ReadMessage::FilesLoaded,
         )
+    }
+
+    fn load_current_page(&mut self) -> Task<ReadMessage> {
+        let selected_drive = self.drive_combo_box.selected_drive.clone();
+        let search_query = self.search_query();
+        let query_repository = self.repository.clone();
+        let page = self.pagination.current_page_index;
+        let ipp = self.pagination.items_per_page;
+
+        Task::perform(
+            async move {
+                query_repository
+                    .search_files_paginated(
+                        selected_drive.as_deref(),
+                        search_query.as_deref(),
+                        page as u64,
+                        ipp as u64,
+                    )
+                    .unwrap_or_else(|err| {
+                        popup_error(err);
+                        vec![]
+                    })
+            },
+            ReadMessage::PageLoaded,
+        )
+    }
+
+    fn search_query(&self) -> Option<String> {
+        if self.search.query.is_empty() {
+            None
+        } else {
+            Some(self.search.query.clone())
+        }
     }
 
     fn previous_page(&mut self) -> Task<ReadMessage> {
@@ -214,11 +244,6 @@ impl ReadPage {
         }
     }
 
-    fn process_new_search(&mut self) -> Task<ReadMessage> {
-        self.pagination.reset();
-        self.load_current_page()
-    }
-
     fn clear_search(&mut self) -> Task<ReadMessage> {
         self.drive_combo_box.selected_drive = None;
         self.search.clear();
@@ -240,13 +265,8 @@ impl ReadPage {
     }
 
     fn handle_files_loaded(&mut self, result: PaginatedResult) -> Task<ReadMessage> {
-        self.update_total_count(&result);
-
-        self.show_page(result.items)
-    }
-
-    const fn update_total_count(&mut self, result: &PaginatedResult) {
         self.pagination.total_count = result.total_count;
+        self.show_page(result.items)
     }
 
     fn show_page(&mut self, items: Vec<FileWithMetadata>) -> Task<ReadMessage> {
