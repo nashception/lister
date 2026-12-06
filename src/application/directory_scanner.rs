@@ -25,12 +25,7 @@ pub enum DirectoryScannerError {
 pub fn scan_directory(directory: &Path) -> Result<Vec<FileEntry>, DirectoryScannerError> {
     let mut files = Vec::new();
 
-    for entry in WalkDir::new(directory)
-        .skip_hidden(false)
-        .sort(true)
-        .into_iter()
-    {
-        // Do not silently skip inaccessible directories or traversal errors.
+    for entry in WalkDir::new(directory).skip_hidden(false).into_iter() {
         let entry = entry?;
 
         if entry.file_type().is_file() {
