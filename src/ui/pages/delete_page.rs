@@ -3,9 +3,10 @@ use crate::tr;
 use crate::ui::components::drive_combo_box::DriveComboBox;
 use crate::ui::messages::delete_message::DeleteMessage;
 use crate::ui::messages::drive_combo_box::DriveComboBoxMessage;
+use crate::ui::theme;
 use crate::utils::dialogs::popup_error;
-use iced::widget::{button, column, container, pick_list, row, rule, text};
-use iced::{Element, Length, Task};
+use iced::widget::{button, column, container, pick_list, row, text};
+use iced::{Alignment, Element, Length, Task};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -50,10 +51,9 @@ impl DeletePage {
                 .spacing(20),
                 action_section
             ]
-            .padding(20)
             .spacing(20),
         )
-        .center_y(Length::Fill)
+        .max_width(760)
         .into()
     }
 
@@ -102,6 +102,9 @@ impl DeletePage {
             DeleteMessage::CategorySelected,
         )
         .placeholder(tr!(translations, "select_category_placeholder"))
+        .padding(10)
+        .style(theme::picker)
+        .menu_style(theme::menu)
         .into()
     }
 
@@ -113,7 +116,7 @@ impl DeletePage {
 
         let requirements_text = if self.can_submit() {
             if self.is_deleted {
-                text(tr!(translations, "delete_completed"))
+                text(tr!(translations, "delete_completed")).style(text::success)
             } else {
                 text("")
             }
@@ -122,8 +125,8 @@ impl DeletePage {
         }
         .width(Length::Fill);
 
-        column![rule::horizontal(1), row![requirements_text, submit_button]]
-            .spacing(20)
+        row![requirements_text, submit_button]
+            .align_y(Alignment::Center)
             .into()
     }
 
@@ -138,12 +141,8 @@ impl DeletePage {
             } else {
                 None
             })
-            .padding(15)
-            .style(if can_submit {
-                button::primary
-            } else {
-                button::text
-            })
+            .padding([12, 24])
+            .style(theme::danger_button)
             .into()
     }
 

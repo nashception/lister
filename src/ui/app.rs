@@ -7,12 +7,13 @@ use crate::ui::messages::toaster_message::ToasterMessage;
 use crate::ui::pages::delete_page::DeletePage;
 use crate::ui::pages::read_page::ReadPage;
 use crate::ui::pages::write_page::WritePage;
+use crate::ui::theme;
 use crate::utils::dialogs::popup_error;
 use humansize::{DECIMAL, format_size};
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
 use iced::widget::operation::{focus_next, focus_previous};
-use iced::widget::{Space, button, column, row, text};
+use iced::widget::{Space, button, column, container, row, text};
 use iced::window::{Icon, Settings, icon};
 use iced::{Alignment, Element, Event, Length, Subscription, Task, event, keyboard};
 use iced_toaster::{Toaster, info_toast, toaster};
@@ -92,8 +93,14 @@ impl ListerApp {
             Page::Write(page) => page.view(&self.translations).map(AppMessage::Write),
         };
 
+        let page = container(content)
+            .padding(20)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(theme::card);
+
         self.toaster.view(
-            column![toolbar, Space::new().height(10), nav_bar, content].padding(20),
+            column![toolbar, nav_bar, page].spacing(16).padding(24),
             |toast_id| AppMessage::ToastMessage(ToasterMessage::DismissToast(toast_id)),
             |toast_id, bool| AppMessage::ToastMessage(ToasterMessage::HoverToast(toast_id, bool)),
         )
@@ -216,44 +223,53 @@ impl ListerApp {
     }
 
     fn nav_bar(&'_ self) -> Element<'_, AppMessage> {
-        row![
-            button(text(tr!(&self.translations, "read_page")).align_x(Alignment::Center))
-                .on_press(AppMessage::ChangePage(PageKind::Read))
-                .style(if matches!(&self.current_page, Page::Read(_)) {
-                    button::primary
-                } else {
-                    button::secondary
-                })
-                .width(Length::Fill),
-            button(text(tr!(&self.translations, "write_page")).align_x(Alignment::Center))
-                .on_press(AppMessage::ChangePage(PageKind::Write))
-                .style(if matches!(&self.current_page, Page::Write(_)) {
-                    button::primary
-                } else {
-                    button::secondary
-                })
-                .width(Length::Fill),
-            button(text(tr!(&self.translations, "delete_page")).align_x(Alignment::Center))
-                .on_press(AppMessage::ChangePage(PageKind::Delete))
-                .style(if matches!(&self.current_page, Page::Delete(_)) {
-                    button::primary
-                } else {
-                    button::secondary
-                })
-                .width(Length::Fill)
+        let tab = |label: String, kind: PageKind, active: bool| {
+            button(text(label).align_x(Alignment::Center))
+                .on_press(AppMessage::ChangePage(kind))
+                .padding([8, 22])
+                .style(theme::tab_button(active))
+        };
+
+        let tabs = row![
+            tab(
+                tr!(&self.translations, "read_page"),
+                PageKind::Read,
+                matches!(&self.current_page, Page::Read(_))
+            ),
+            tab(
+                tr!(&self.translations, "write_page"),
+                PageKind::Write,
+                matches!(&self.current_page, Page::Write(_))
+            ),
+            tab(
+                tr!(&self.translations, "delete_page"),
+                PageKind::Delete,
+                matches!(&self.current_page, Page::Delete(_))
+            ),
         ]
-        .spacing(10)
-        .into()
+        .spacing(4);
+
+        container(tabs).padding(4).style(theme::tab_track).into()
     }
 
     fn toolbar(&'_ self) -> Element<'_, AppMessage> {
         row![
+            text("Lister").size(26).style(theme::heading),
+            text(concat!("v", env!("CARGO_PKG_VERSION")))
+                .size(13)
+                .style(theme::muted),
             Space::new().width(Length::Fill),
-            button(text(tr!(&self.translations, "compact"))).on_press(AppMessage::CompactDatabase),
-            button(text(self.current_language.to_string()))
+            button(text(tr!(&self.translations, "compact")).size(14))
+                .on_press(AppMessage::CompactDatabase)
+                .padding([6, 14])
+                .style(theme::ghost_button),
+            button(text(self.current_language.to_string()).size(14))
                 .on_press(AppMessage::ChangeLanguage(self.current_language.toggle()))
+                .padding([6, 14])
+                .style(theme::ghost_button),
         ]
-        .spacing(5)
+        .spacing(10)
+        .align_y(Alignment::Center)
         .width(Length::Fill)
         .into()
     }

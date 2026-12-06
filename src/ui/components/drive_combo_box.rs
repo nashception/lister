@@ -1,6 +1,7 @@
 use crate::infrastructure::database::repository::ListerRepository;
 use crate::tr;
 use crate::ui::messages::drive_combo_box::DriveComboBoxMessage;
+use crate::ui::theme;
 use crate::utils::dialogs::popup_error;
 use iced::widget::pick_list;
 use iced::{Element, Task};
@@ -34,6 +35,9 @@ impl DriveComboBox {
             DriveComboBoxMessage::DriveSelected,
         )
         .placeholder(tr!(translations, "select_drive_placeholder"))
+        .padding(10)
+        .style(theme::picker)
+        .menu_style(theme::menu)
         .into()
     }
 

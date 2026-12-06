@@ -1,5 +1,6 @@
 use crate::tr;
 use crate::ui::messages::read_message::ReadMessage;
+use crate::ui::theme;
 use iced::widget::operation::focus_next;
 use iced::widget::{button, column, row, text, text_input};
 use iced::{Element, Length, Task};
@@ -28,15 +29,18 @@ impl Search {
             .on_input(ReadMessage::ContentChanged)
             .on_submit(ReadMessage::SearchSubmit)
             .padding(10)
+            .style(theme::input)
             .width(Length::Fill);
 
         let search_button = button(text(tr!(translations, "search_button")))
             .on_press(ReadMessage::SearchSubmit)
-            .padding(10);
+            .padding([10, 18])
+            .style(theme::primary_button);
 
         let clear_button = button(text(tr!(translations, "clear_button")))
             .on_press(ReadMessage::SearchClear)
-            .padding(10);
+            .padding([10, 18])
+            .style(theme::ghost_button);
 
         column![row![search_input, search_button, clear_button].spacing(10)].into()
     }
