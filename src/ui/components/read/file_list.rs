@@ -2,11 +2,11 @@ use crate::domain::model::file_entry::FileWithMetadata;
 use crate::domain::model::language::Language;
 use crate::ui::messages::read_message::ReadMessage;
 use crate::ui::utils::format_date_time::format_date_time;
-use humansize::{format_size, DECIMAL};
-use iced::widget::scrollable::{AbsoluteOffset, RelativeOffset};
+use humansize::{DECIMAL, format_size};
 use iced::widget::Id;
-use iced::widget::{column, operation, row, rule, text, Scrollable};
-use iced::{Element, Length};
+use iced::widget::scrollable::{AbsoluteOffset, RelativeOffset};
+use iced::widget::{Scrollable, column, operation, row, rule, text};
+use iced::{Element, Length, Task};
 
 pub struct FileList {
     pub files: Vec<FileWithMetadata>,
@@ -60,15 +60,15 @@ impl FileList {
         .into()
     }
 
-    pub fn snap_to_top(&self) -> iced::Task<ReadMessage> {
+    pub fn snap_to_top(&self) -> Task<ReadMessage> {
         operation::snap_to(self.scroll_bar_id.clone(), RelativeOffset::START)
     }
 
-    pub fn snap_to_bottom(&self) -> iced::Task<ReadMessage> {
+    pub fn snap_to_bottom(&self) -> Task<ReadMessage> {
         operation::snap_to(self.scroll_bar_id.clone(), RelativeOffset::END)
     }
 
-    pub fn scroll(&self, dy: f32, shift: bool) -> iced::Task<ReadMessage> {
+    pub fn scroll(&self, dy: f32, shift: bool) -> Task<ReadMessage> {
         let offset = if shift { dy * 33. } else { dy };
         operation::scroll_by(
             self.scroll_bar_id.clone(),

@@ -1,5 +1,5 @@
 PRAGMA
-foreign_keys= OFF;
+    foreign_keys= OFF;
 
 -- Create new table with cascade
 CREATE TABLE file_entries_new
@@ -25,4 +25,4 @@ ALTER TABLE file_entries_new
     RENAME TO file_entries;
 
 PRAGMA
-foreign_keys= ON;
+    foreign_keys= ON;

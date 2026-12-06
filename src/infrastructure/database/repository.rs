@@ -1,7 +1,6 @@
 use crate::domain::model::file_entry::{FileEntry, FileWithMetadata};
 use crate::domain::model::language::Language;
 use crate::infrastructure::database::binary_format::UuidSqlite;
-use crate::infrastructure::database::conversion::{ToI64, ToU64};
 use crate::infrastructure::database::entities::{
     FileWithMetadataDto, NewDriveEntryDto, NewFileCategoryDto, NewFileEntryDto,
 };
@@ -30,41 +29,11 @@ impl ListerRepository {
         Self { pool }
     }
 
-    /// Removes duplicate file entries for the specified category and drive.
-    ///
-    /// Deletes existing records in the database that match the given
-    /// category and drive combination.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`InfrastructureError`] if:
-    /// - A [`ConnectionPool`](InfrastructureError::ConnectionPool) error occurs while acquiring a connection.
-    /// - A [`Database`](InfrastructureError::Database) error occurs during the delete operation.
-    pub fn remove_duplicates(
-        &self,
-        category: &str,
-        drive: &str,
-    ) -> Result<(), InfrastructureError> {
-        self.pool.execute_in_transaction(|conn| {
-            diesel::delete(
-                file_entries::table.filter(exists(
-                    drive_entries::table
-                        .inner_join(file_categories::table)
-                        .filter(drive_entries::id.eq(file_entries::drive_id))
-                        .filter(file_categories::name.eq(category))
-                        .filter(drive_entries::name.eq(drive)),
-                )),
-            )
-            .execute(conn)?;
-
-            Ok(())
-        })
-    }
-
     /// Saves a category, its drive, and associated files to the database.
     ///
-    /// Inserts a new category and drive record, then stores the provided files
-    /// under that drive.
+    /// Replaces the indexed files for the category and drive, then stores the
+    /// provided files under that drive. Deletion and insertion happen in one
+    /// transaction, so an unsuccessful replacement preserves the previous index.
     ///
     /// # Errors
     ///
@@ -79,6 +48,8 @@ impl ListerRepository {
         files: &[FileEntry],
     ) -> Result<usize, InfrastructureError> {
         self.pool.execute_in_transaction(|conn| {
+            Self::delete_files_for_category_and_drive(category, drive, conn)?;
+
             let category_id = Self::save_category(category, conn)?;
             let drive_id = Self::save_drive(drive, drive_available_space, category_id, conn)?;
             Self::save_files(files, drive_id, conn)
@@ -129,6 +100,25 @@ impl ListerRepository {
         })
     }
 
+    fn delete_files_for_category_and_drive(
+        category: &str,
+        drive: &str,
+        conn: &mut SqliteConnection,
+    ) -> Result<(), InfrastructureError> {
+        diesel::delete(
+            file_entries::table.filter(exists(
+                drive_entries::table
+                    .inner_join(file_categories::table)
+                    .filter(drive_entries::id.eq(file_entries::drive_id))
+                    .filter(file_categories::name.eq(category))
+                    .filter(drive_entries::name.eq(drive)),
+            )),
+        )
+        .execute(conn)?;
+
+        Ok(())
+    }
+
     fn save_category(
         category: &str,
         conn: &mut SqliteConnection,
@@ -168,18 +158,18 @@ impl ListerRepository {
             .first::<UuidSqlite>(conn)
             .optional()?;
 
+        Self::update_same_drives_available_space(drive, drive_available_space, conn)?;
+
         if let Some(id) = existing_id {
             return Ok(id);
         }
-
-        Self::update_same_drives_available_space(drive, drive_available_space, conn)?;
 
         Ok(diesel::insert_into(drive_entries::table)
             .values(NewDriveEntryDto {
                 id: UuidSqlite::new(),
                 category_id,
                 name: drive.to_string(),
-                available_space: drive_available_space.to_i64_or_zero(),
+                available_space: drive_available_space as i64,
                 insertion_time: Local::now().naive_local(),
             })
             .returning(drive_entries::id)
@@ -192,7 +182,7 @@ impl ListerRepository {
         conn: &mut SqliteConnection,
     ) -> Result<(), InfrastructureError> {
         update(drive_entries::table.filter(drive_entries::name.eq(drive)))
-            .set(drive_entries::available_space.eq(drive_available_space.to_i64_or_zero()))
+            .set(drive_entries::available_space.eq(drive_available_space as i64))
             .execute(conn)?;
         Ok(())
     }
@@ -202,6 +192,10 @@ impl ListerRepository {
         drive_id: UuidSqlite,
         conn: &mut SqliteConnection,
     ) -> Result<usize, InfrastructureError> {
+        if files.is_empty() {
+            return Ok(0);
+        }
+
         let dto_files: Vec<NewFileEntryDto> = files
             .par_iter()
             .map(|file_entry| (file_entry, drive_id).into())
@@ -308,10 +302,7 @@ impl ListerRepository {
                 query_builder = query_builder.filter(file_entries::path.like(pattern));
             }
 
-            Ok(query_builder
-                .count()
-                .get_result::<i64>(conn)?
-                .to_u64_or_zero())
+            Ok(query_builder.count().get_result::<i64>(conn)? as u64)
         })
     }
 
@@ -359,8 +350,8 @@ impl ListerRepository {
             }
 
             let entities = query_builder
-                .limit(limit.to_i64_or_zero())
-                .offset(offset.to_i64_or_zero())
+                .limit(limit as i64)
+                .offset(offset as i64)
                 .load::<FileWithMetadataDto>(conn)?;
 
             Ok(entities

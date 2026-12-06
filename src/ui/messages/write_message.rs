@@ -4,12 +4,11 @@ use crate::domain::model::file_entry::FileEntry;
 #[derive(Clone, Debug)]
 pub enum WriteMessage {
     CategoryChanged(String),
-    DatabaseCleaned,
     DirectoryPressed { dialog_title: String },
     DirectoryChanged(Option<DirectoryData>),
     DiskChanged(String),
-    InsertInDatabaseFinished(usize),
+    InsertInDatabaseFinished(Result<usize, String>),
     ResetForm,
-    ScanDirectoryFinished(Vec<FileEntry>),
+    ScanDirectoryFinished(Result<Vec<FileEntry>, String>),
     WriteSubmit,
 }

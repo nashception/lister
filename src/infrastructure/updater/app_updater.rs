@@ -1,7 +1,7 @@
 use crate::utils::dialogs::{popup_error, popup_info};
 use self_update::backends::github::Update;
 use std::path::PathBuf;
-use std::process::{exit, Command};
+use std::process::{Command, exit};
 use std::{env, io};
 use thiserror::Error;
 

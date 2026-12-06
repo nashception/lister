@@ -5,7 +5,7 @@ use crate::infrastructure::filesystem::directory::directory_data;
 use crate::tr;
 use crate::ui::components::write::indexing::IndexingState;
 use crate::ui::messages::write_message::WriteMessage;
-use crate::utils::dialogs::{popup_error, popup_error_and_exit};
+use crate::utils::dialogs::popup_error;
 use iced::widget::{button, column, container, row, rule, text, text_input};
 use iced::{Alignment, Element, Length, Task};
 use iced_aw::Spinner;
@@ -67,7 +67,6 @@ impl WritePage {
                 self.write_data.category = value;
                 Task::none()
             }
-            WriteMessage::DatabaseCleaned => self.start_indexing(),
             WriteMessage::DirectoryPressed { dialog_title } => Task::perform(
                 async move {
                     rfd::FileDialog::new()
@@ -92,20 +91,30 @@ impl WritePage {
                 self.write_data.drive = value;
                 Task::none()
             }
-            WriteMessage::InsertInDatabaseFinished(count) => {
+            WriteMessage::InsertInDatabaseFinished(Ok(count)) => {
                 self.state = IndexingState::Completed {
                     files_indexed: count,
                 };
+                Task::none()
+            }
+            WriteMessage::InsertInDatabaseFinished(Err(error)) => {
+                self.state = IndexingState::Ready;
+                popup_error(error);
                 Task::none()
             }
             WriteMessage::ResetForm => {
                 self.state = IndexingState::Ready;
                 Task::none()
             }
-            WriteMessage::ScanDirectoryFinished(scanned_files) => {
+            WriteMessage::ScanDirectoryFinished(Ok(scanned_files)) => {
                 self.insert_in_database(scanned_files)
             }
-            WriteMessage::WriteSubmit => self.clean_database(),
+            WriteMessage::ScanDirectoryFinished(Err(error)) => {
+                self.state = IndexingState::Ready;
+                popup_error(error);
+                Task::none()
+            }
+            WriteMessage::WriteSubmit => self.start_indexing(),
         }
     }
 
@@ -228,15 +237,6 @@ impl WritePage {
     ) -> Element<'_, WriteMessage> {
         match self.state {
             IndexingState::Ready => column![],
-            IndexingState::CleaningDatabase => column![
-                text(tr!(translations, "clean_status"))
-                    .size(18)
-                    .style(text::primary),
-                text(tr!(translations, "clean_details"))
-                    .style(text::secondary)
-                    .size(14),
-            ]
-            .spacing(10),
             IndexingState::Scanning => column![
                 text(tr!(translations, "scan_status"))
                     .size(18)
@@ -246,7 +246,15 @@ impl WritePage {
                     .size(14),
             ]
             .spacing(10),
-            IndexingState::Saving => column![
+            // Replacing an index is now one transaction. Keep both pieces of
+            // existing feedback visible while cleanup and insertion run together.
+            IndexingState::UpdatingDatabase => column![
+                text(tr!(translations, "clean_status"))
+                    .size(18)
+                    .style(text::primary),
+                text(tr!(translations, "clean_details"))
+                    .style(text::secondary)
+                    .size(14),
                 text(tr!(translations, "save_status"))
                     .size(18)
                     .style(text::primary),
@@ -277,53 +285,30 @@ impl WritePage {
         .into()
     }
 
-    fn clean_database(&mut self) -> Task<WriteMessage> {
+    fn start_indexing(&mut self) -> Task<WriteMessage> {
         if self.state != IndexingState::Ready {
             return Task::none();
         }
-        self.state = IndexingState::CleaningDatabase;
 
-        let indexing_use_case = self.command_repository.clone();
-        let category = self.write_data.category.clone();
-        let drive = self.write_data.drive.clone();
+        let Some(directory) = self.write_data.directory.clone() else {
+            return Task::none();
+        };
+
+        self.state = IndexingState::Scanning;
 
         Task::perform(
             async move {
-                indexing_use_case
-                    .remove_duplicates(&category, &drive)
-                    .unwrap_or_else(|error| popup_error_and_exit(error));
+                directory_scanner::scan_directory(&directory).map_err(|error| error.to_string())
             },
-            |()| WriteMessage::DatabaseCleaned,
+            WriteMessage::ScanDirectoryFinished,
         )
-    }
-
-    fn start_indexing(&mut self) -> Task<WriteMessage> {
-        if self.state != IndexingState::CleaningDatabase {
-            return Task::none();
-        }
-        self.state = IndexingState::Scanning;
-
-        self.write_data
-            .directory
-            .clone()
-            .map_or_else(Task::none, |directory| {
-                Task::perform(
-                    async move {
-                        directory_scanner::scan_directory(&directory).unwrap_or_else(|error| {
-                            popup_error(error);
-                            vec![]
-                        })
-                    },
-                    WriteMessage::ScanDirectoryFinished,
-                )
-            })
     }
 
     fn insert_in_database(&mut self, files: Vec<FileEntry>) -> Task<WriteMessage> {
         if self.state != IndexingState::Scanning {
             return Task::none();
         }
-        self.state = IndexingState::Saving;
+        self.state = IndexingState::UpdatingDatabase;
 
         let command_repository = self.command_repository.clone();
         let category = self.write_data.category.clone();
@@ -334,7 +319,7 @@ impl WritePage {
             async move {
                 command_repository
                     .save(&category, &drive, drive_available_space, &files)
-                    .unwrap_or(0)
+                    .map_err(|error| error.to_string())
             },
             WriteMessage::InsertInDatabaseFinished,
         )

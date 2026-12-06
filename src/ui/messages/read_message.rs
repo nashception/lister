@@ -1,3 +1,4 @@
+use crate::domain::model::file_entry::FileWithMetadata;
 use crate::domain::model::pagination::PaginatedResult;
 use crate::ui::messages::drive_combo_box::DriveComboBoxMessage;
 
@@ -19,6 +20,7 @@ pub enum ReadMessage {
     PageDownPressed,
     PageInputChanged(String),
     PageInputSubmit,
+    PageLoaded(Vec<FileWithMetadata>),
     PageUpPressed,
     PrevPage,
     SearchClear,
