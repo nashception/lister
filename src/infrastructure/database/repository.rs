@@ -1,7 +1,6 @@
 use crate::domain::model::file_entry::{FileEntry, FileWithMetadata};
 use crate::domain::model::language::Language;
 use crate::infrastructure::database::binary_format::UuidSqlite;
-use crate::infrastructure::database::conversion::{ToI64, ToU64};
 use crate::infrastructure::database::entities::{
     FileWithMetadataDto, NewDriveEntryDto, NewFileCategoryDto, NewFileEntryDto,
 };
@@ -170,7 +169,7 @@ impl ListerRepository {
                 id: UuidSqlite::new(),
                 category_id,
                 name: drive.to_string(),
-                available_space: drive_available_space.to_i64_or_zero(),
+                available_space: drive_available_space as i64,
                 insertion_time: Local::now().naive_local(),
             })
             .returning(drive_entries::id)
@@ -183,7 +182,7 @@ impl ListerRepository {
         conn: &mut SqliteConnection,
     ) -> Result<(), InfrastructureError> {
         update(drive_entries::table.filter(drive_entries::name.eq(drive)))
-            .set(drive_entries::available_space.eq(drive_available_space.to_i64_or_zero()))
+            .set(drive_entries::available_space.eq(drive_available_space as i64))
             .execute(conn)?;
         Ok(())
     }
@@ -303,10 +302,7 @@ impl ListerRepository {
                 query_builder = query_builder.filter(file_entries::path.like(pattern));
             }
 
-            Ok(query_builder
-                .count()
-                .get_result::<i64>(conn)?
-                .to_u64_or_zero())
+            Ok(query_builder.count().get_result::<i64>(conn)? as u64)
         })
     }
 
@@ -354,8 +350,8 @@ impl ListerRepository {
             }
 
             let entities = query_builder
-                .limit(limit.to_i64_or_zero())
-                .offset(offset.to_i64_or_zero())
+                .limit(limit as i64)
+                .offset(offset as i64)
                 .load::<FileWithMetadataDto>(conn)?;
 
             Ok(entities

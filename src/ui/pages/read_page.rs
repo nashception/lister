@@ -16,7 +16,7 @@ use crate::ui::messages::read_message::ReadMessage;
 use crate::utils::dialogs::popup_error;
 use iced::keyboard::key::Named;
 use iced::widget::{column, row};
-use iced::{event, keyboard, Element, Event, Subscription, Task};
+use iced::{Element, Event, Subscription, Task, event, keyboard};
 
 const ITEMS_PER_PAGE: usize = 100;
 const CACHED_SIZE: u64 = 10000;

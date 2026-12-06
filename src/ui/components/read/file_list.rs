@@ -2,10 +2,10 @@ use crate::domain::model::file_entry::FileWithMetadata;
 use crate::domain::model::language::Language;
 use crate::ui::messages::read_message::ReadMessage;
 use crate::ui::utils::format_date_time::format_date_time;
-use humansize::{format_size, DECIMAL};
-use iced::widget::scrollable::{AbsoluteOffset, RelativeOffset};
+use humansize::{DECIMAL, format_size};
 use iced::widget::Id;
-use iced::widget::{column, operation, row, rule, text, Scrollable};
+use iced::widget::scrollable::{AbsoluteOffset, RelativeOffset};
+use iced::widget::{Scrollable, column, operation, row, rule, text};
 use iced::{Element, Length};
 
 pub struct FileList {

@@ -26,8 +26,6 @@ impl ToSql<Binary, Sqlite> for UuidSqlite {
 impl FromSql<Binary, Sqlite> for UuidSqlite {
     fn from_sql(bytes: <Sqlite as Backend>::RawValue<'_>) -> deserialize::Result<Self> {
         let bytes = <Vec<u8> as FromSql<Binary, Sqlite>>::from_sql(bytes)?;
-        Uuid::from_slice(&bytes)
-            .map(UuidSqlite)
-            .map_err(Into::into)
+        Uuid::from_slice(&bytes).map(UuidSqlite).map_err(Into::into)
     }
 }

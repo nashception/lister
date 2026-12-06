@@ -1,5 +1,5 @@
-use iced_toaster::{Toast, ToastId};
 use crate::ui::messages::app_message::AppMessage;
+use iced_toaster::{Toast, ToastId};
 
 #[derive(Clone, Debug)]
 pub enum ToasterMessage {

@@ -298,8 +298,7 @@ impl WritePage {
 
         Task::perform(
             async move {
-                directory_scanner::scan_directory(&directory)
-                    .map_err(|error| error.to_string())
+                directory_scanner::scan_directory(&directory).map_err(|error| error.to_string())
             },
             WriteMessage::ScanDirectoryFinished,
         )
