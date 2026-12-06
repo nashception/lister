@@ -7,7 +7,8 @@ use sysinfo::{DiskRefreshKind, Disks};
 pub fn directory_data(directory: &Path) -> DirectoryData {
     let disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::with_storage(
         DiskRefreshKind::default(),
-    ));
+    ))
+    .unwrap_or_else(|_| popup_error_and_exit("Cannot retrieve disk information"));
 
     let disk = disks
         .iter()

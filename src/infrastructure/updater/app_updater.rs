@@ -50,7 +50,7 @@ fn try_update() -> Result<String, UpdateError> {
         .build()?
         .update()?;
 
-    Ok(if status.updated() {
+    Ok(if status.is_updated() {
         String::from(status.version())
     } else {
         String::new()
