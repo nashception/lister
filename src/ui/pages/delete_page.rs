@@ -15,7 +15,6 @@ pub struct DeletePage {
     drive_combo_box: DriveComboBox,
     categories_per_drive: Vec<String>,
     selected_category: Option<String>,
-    is_deleted: bool,
 }
 
 impl DeletePage {
@@ -27,7 +26,6 @@ impl DeletePage {
                 drive_combo_box,
                 categories_per_drive: vec![],
                 selected_category: None,
-                is_deleted: false,
             },
             combo_box_task.map(DeleteMessage::DriveComboBox),
         )
@@ -77,18 +75,17 @@ impl DeletePage {
                     self.find_categories_for_drive(drive)
                 }
             },
-            DeleteMessage::EndDelete => {
-                self.is_deleted = true;
-                self.drive_combo_box.selected_drive = None;
-                self.selected_category = None;
-                self.drive_combo_box
-                    .find_drives()
-                    .map(DeleteMessage::DriveComboBox)
-            }
-            DeleteMessage::StartDelete => {
-                self.is_deleted = false;
-                self.delete()
-            }
+            DeleteMessage::EndDelete(result) => match result {
+                Ok(()) => {
+                    self.drive_combo_box.selected_drive = None;
+                    self.selected_category = None;
+                    self.drive_combo_box
+                        .find_drives()
+                        .map(DeleteMessage::DriveComboBox)
+                }
+                Err(_) => Task::none(),
+            },
+            DeleteMessage::StartDelete => self.delete(),
         }
     }
 
@@ -115,11 +112,7 @@ impl DeletePage {
         let submit_button = self.submit_button(translations);
 
         let requirements_text = if self.can_submit() {
-            if self.is_deleted {
-                text(tr!(translations, "delete_completed")).style(text::success)
-            } else {
-                text("")
-            }
+            text("")
         } else {
             text(tr!(translations, "delete_select_drive")).style(text::danger)
         }
@@ -171,11 +164,15 @@ impl DeletePage {
         let category = self.selected_category.clone();
         Task::perform(
             async move {
-                command_repository
+                let result = command_repository
                     .delete(&drive, category.as_deref())
-                    .unwrap_or_else(popup_error);
+                    .map_err(|error| error.to_string());
+                if let Err(error) = &result {
+                    popup_error(error);
+                }
+                result
             },
-            |()| DeleteMessage::EndDelete,
+            DeleteMessage::EndDelete,
         )
     }
 }

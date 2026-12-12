@@ -8,7 +8,6 @@ pub enum WriteMessage {
     DirectoryChanged(Option<DirectoryData>),
     DiskChanged(String),
     InsertInDatabaseFinished(Result<usize, String>),
-    ResetForm,
     ScanDirectoryFinished(Result<Vec<FileEntry>, String>),
     WriteSubmit,
 }
