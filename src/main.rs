@@ -8,6 +8,10 @@ use lister::ui::app_factory::create;
 compile_error!("This application only supports Linux, macOS and Windows");
 
 fn main() -> iced::Result {
+    unsafe {
+        std::env::set_var("WGPU_POWER_PREF", "low");
+    }
+
     self_update();
 
     iced::application(
