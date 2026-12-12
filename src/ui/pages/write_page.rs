@@ -100,10 +100,6 @@ impl WritePage {
                 popup_error(error);
                 Task::none()
             }
-            WriteMessage::ResetForm => {
-                self.state = IndexingState::Ready;
-                Task::none()
-            }
             WriteMessage::ScanDirectoryFinished(Ok(scanned_files)) => {
                 self.insert_in_database(scanned_files)
             }
@@ -218,7 +214,7 @@ impl WritePage {
             .padding(5)
             .into()
         } else {
-            let can_submit = self.write_data.is_complete() && self.state == IndexingState::Ready;
+            let can_submit = self.write_data.is_complete() && !self.state.is_indexing();
             button(text(tr!(translations, "start_indexing")))
                 .on_press_maybe(if can_submit {
                     Some(WriteMessage::WriteSubmit)
@@ -247,12 +243,6 @@ impl WritePage {
             ]
             .spacing(10),
             IndexingState::UpdatingDatabase => column![
-                text(tr!(translations, "clean_status"))
-                    .size(18)
-                    .style(theme::heading),
-                text(tr!(translations, "clean_details"))
-                    .style(theme::muted)
-                    .size(14),
                 text(tr!(translations, "save_status"))
                     .size(18)
                     .style(theme::heading),
@@ -261,30 +251,21 @@ impl WritePage {
                     .size(14),
             ]
             .spacing(10),
-            IndexingState::Completed { files_indexed } => {
-                column![
-                    iced::widget::column![
+            IndexingState::Completed { files_indexed } => column![
                 text(tr!(translations, "done_status"))
                     .size(18)
                     .style(text::success),
                 text(tr!(translations, "done_details", "nb_files" => &files_indexed.to_string()))
                     .style(text::success)
                     .size(14),
-                button(text(tr!(translations, "start_new_indexing")))
-                    .on_press(WriteMessage::ResetForm)
-                    .padding([10, 18])
-                    .style(theme::ghost_button),
             ]
-                    .spacing(10),
-                ]
-                .spacing(15)
-            }
+            .spacing(10),
         }
         .into()
     }
 
     fn start_indexing(&mut self) -> Task<WriteMessage> {
-        if self.state != IndexingState::Ready {
+        if self.state.is_indexing() {
             return Task::none();
         }
 

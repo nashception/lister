@@ -5,6 +5,6 @@ pub enum DeleteMessage {
     CategoriesFetched(Vec<String>),
     CategorySelected(String),
     DriveComboBox(DriveComboBoxMessage),
-    EndDelete,
+    EndDelete(Result<(), String>),
     StartDelete,
 }
