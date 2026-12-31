@@ -1,6 +1,6 @@
 [package]
 name = "lister"
-version = "1.5.3"
+version = "1.5.4"
 edition = "2024"
 publish = false
 
@@ -20,16 +20,16 @@ diesel_migrations = {
 # GUI
 iced = {
     version = "0.14",
-    features = ["advanced", "image", "linux-theme-detection", "tokio", "wayland", "wgpu"],
+    features = ["advanced", "image", "tokio", "wgpu"],
     default-features = false
 }
 iced_aw = {
     version = "0.14",
     features = ["spinner"],
-    default-features = false }
+    default-features = false
+}
 rfd = {
     version = "0.18",
-    features = ["xdg-portal"],
     default-features = false
 }
 
@@ -75,6 +75,20 @@ self_update = {
     default-features = false
 }
 
+# Linux
+[target.'cfg(target_os = "linux")'.dependencies]
+iced = {
+    version = "0.14",
+    features = ["linux-theme-detection", "wayland"],
+    default-features = false
+}
+rfd = {
+    version = "0.18",
+    features = ["xdg-portal"],
+    default-features = false
+}
+
+# SQLite
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies]
 libsqlite3-sys = {
     version = "0.40",
