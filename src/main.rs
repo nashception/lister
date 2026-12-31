@@ -20,6 +20,7 @@ fn main() -> iced::Result {
         ListerApp::view,
     )
     .subscription(ListerApp::subscription)
+    .title(ListerApp::title)
     .window(ListerApp::window())
     .run()
 }

@@ -65,15 +65,11 @@ impl ListerApp {
 
     #[must_use]
     pub fn title(&self) -> String {
-        format!(
-            "{} (v{})",
-            match &self.current_page {
-                Page::Delete(_) => DeletePage::title(&self.translations),
-                Page::Read(_) => ReadPage::title(&self.translations),
-                Page::Write(_) => WritePage::title(&self.translations),
-            },
-            env!("CARGO_PKG_VERSION")
-        )
+        match &self.current_page {
+            Page::Delete(_) => DeletePage::title(&self.translations),
+            Page::Read(_) => ReadPage::title(&self.translations),
+            Page::Write(_) => WritePage::title(&self.translations),
+        }
     }
 
     pub fn view(&'_ self) -> Element<'_, AppMessage> {
@@ -233,7 +229,7 @@ impl ListerApp {
 
     fn toolbar(&'_ self) -> Element<'_, AppMessage> {
         row![
-            text("Lister").size(26).style(theme::heading),
+            text(tr!(&self.translations, "header")).size(26).style(theme::heading),
             text(concat!("v", env!("CARGO_PKG_VERSION")))
                 .size(13)
                 .style(theme::muted),
