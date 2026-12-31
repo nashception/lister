@@ -395,7 +395,7 @@ impl ListerRepository {
                 .first(conn)
                 .optional()?;
 
-            Ok(lang.map_or_else(|| Language::English, |l| Language::new(&l)))
+            Ok(lang.map_or(Language::English, |l| Language::new(&l)))
         })
     }
 

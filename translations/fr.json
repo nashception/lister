@@ -25,6 +25,7 @@
   "file_indexing_setup": "Configuration de l'indexation des fichiers",
   "fill_all_fields": "Veuillez remplir tous les champs pour démarrer l'indexation.",
   "first_button": "Premier",
+  "header": "Listeur",
   "last_button": "Dernier",
   "next_button": "Suivant",
   "no_directory_selected": "Aucun répertoire sélectionné",
