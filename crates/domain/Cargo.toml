@@ -1,0 +1,8 @@
+[package]
+version.workspace = true
+edition.workspace = true
+name = "domain"
+publish = false
+
+[dependencies]
+time = { workspace = true, features = ["std"] }

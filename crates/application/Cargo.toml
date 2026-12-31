@@ -1,0 +1,11 @@
+[package]
+version.workspace = true
+edition.workspace = true
+name = "application"
+publish = false
+
+[dependencies]
+domain.workspace = true
+dua-core.workspace = true
+thiserror.workspace = true
+time = { workspace = true, features = ["std"] }

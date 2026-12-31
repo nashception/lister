@@ -1,0 +1,30 @@
+[package]
+version.workspace = true
+edition.workspace = true
+name = "desktop"
+publish = false
+
+[[bin]]
+name = "lister"
+path = "src/main.rs"
+
+[dependencies]
+application.workspace = true
+domain.workspace = true
+infrastructure.workspace = true
+
+iced = { workspace = true, features = ["image", "tokio", "wgpu"] }
+iced_aw = { workspace = true, features = ["spinner"] }
+image.workspace = true
+rfd.workspace = true
+humansize.workspace = true
+thiserror.workspace = true
+self_update = { workspace = true, features = ["github", "rustls", "reqwest"] }
+time = { workspace = true, features = ["std", "formatting", "macros", "local-offset", ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+iced = { workspace = true, features = ["linux-theme-detection", "wayland"] }
+rfd = { workspace = true, features = ["xdg-portal"] }
+
+[dev-dependencies]
+tempfile.workspace = true
