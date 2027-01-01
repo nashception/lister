@@ -13,9 +13,9 @@ application.workspace = true
 domain.workspace = true
 infrastructure.workspace = true
 
-iced = { workspace = true, features = ["image", "tokio", "wgpu"] }
+iced = { workspace = true, features = ["tokio", "wgpu"] }
 iced_aw = { workspace = true, features = ["spinner"] }
-image.workspace = true
+png.workspace = true
 rfd.workspace = true
 humansize.workspace = true
 thiserror.workspace = true

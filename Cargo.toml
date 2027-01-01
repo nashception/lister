@@ -33,7 +33,7 @@ sysinfo = { version = "0.40", default-features = false }
 # Desktop
 iced = { version = "0.14", default-features = false }
 iced_aw = { version = "0.14", default-features = false }
-image = { version = "0.25", default-features = false }
+png = {version = "0.18"}
 rfd = { version = "0.18", default-features = false }
 humansize = { version = "2.1", default-features = false }
 self_update = { version = "1.4", default-features = false }

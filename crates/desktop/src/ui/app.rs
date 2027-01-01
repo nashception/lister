@@ -14,10 +14,11 @@ use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::{Space, button, column, container, row, text};
 use iced::window::{Icon, Settings, icon};
 use iced::{Alignment, Element, Event, Length, Subscription, Task, event, keyboard};
-use image::ImageFormat;
 use infrastructure::database::repository::ListerRepository;
 use infrastructure::i18n::json_translation_loader::load_translations;
+use png::Decoder;
 use std::collections::HashMap;
+use std::io::Cursor;
 use std::sync::Arc;
 
 enum Page {
@@ -200,9 +201,31 @@ impl ListerApp {
     }
 
     fn lister_icon() -> Option<Icon> {
-        icon::from_file_data(include_bytes!("assets/icon.png"), Some(ImageFormat::Png))
-            .map_err(popup_error)
-            .ok()
+        let result = (|| -> Result<Icon, String> {
+            let decoder = Decoder::new(Cursor::new(include_bytes!("assets/icon.png")));
+
+            let mut reader = decoder.read_info().map_err(|error| error.to_string())?;
+
+            let mut buffer = vec![
+                0;
+                reader
+                    .output_buffer_size()
+                    .ok_or_else(|| "PNG output buffer size overflow".to_owned())?
+            ];
+
+            let info = reader
+                .next_frame(&mut buffer)
+                .map_err(|error| error.to_string())?;
+
+            icon::from_rgba(
+                buffer[..info.buffer_size()].to_vec(),
+                info.width,
+                info.height,
+            )
+            .map_err(|error| error.to_string())
+        })();
+
+        result.map_err(popup_error).ok()
     }
 
     fn nav_bar(&'_ self) -> Element<'_, AppMessage> {
