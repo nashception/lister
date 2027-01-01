@@ -13,14 +13,16 @@ application.workspace = true
 domain.workspace = true
 infrastructure.workspace = true
 
+humansize.workspace = true
 iced = { workspace = true, features = ["tokio", "wgpu"] }
 iced_aw = { workspace = true, features = ["spinner"] }
 png.workspace = true
 rfd.workspace = true
-humansize.workspace = true
+rustls = { workspace = true }
+self_update = { workspace = true, features = ["github", "ureq"] }
 thiserror.workspace = true
-self_update = { workspace = true, features = ["github", "rustls", "reqwest"] }
 time = { workspace = true, features = ["std", "formatting", "macros", "local-offset", ] }
+ureq = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 iced = { workspace = true, features = ["linux-theme-detection", "wayland"] }

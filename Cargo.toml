@@ -40,3 +40,18 @@ self_update = { version = "1.4", default-features = false }
 
 # Development
 tempfile = { version = "3.27", default-features = false }
+
+ureq = { version = "3.6", default-features = false, features = [
+    "rustls-no-provider",
+    "rustls-webpki-roots",
+    "gzip",
+    "json",
+    "charset",
+    "socks-proxy",
+] }
+
+rustls = { version = "0.23", default-features = false, features = [
+    "ring",
+    "std",
+    "tls12",
+] }
